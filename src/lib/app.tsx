@@ -7,6 +7,8 @@ interface AppState {
   session: Session | null
   settings: Settings | null
   loading: boolean
+  /** O servidor não respondeu ao abrir o sistema */
+  connError: boolean
   /** Muda a cada gravação; listas recarregam quando muda. */
   version: number
   refresh: () => void
@@ -16,24 +18,39 @@ interface AppState {
 }
 
 const Ctx = createContext<AppState>(null!)
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('timeout')), ms)
+    p.then((v) => { clearTimeout(t); resolve(v) }, (e) => { clearTimeout(t); reject(e) })
+  })
+}
 export const useApp = () => useContext(Ctx)
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [settings, setSettings] = useState<Settings | null>(null)
   const [loading, setLoading] = useState(true)
+  const [connError, setConnError] = useState(false)
   const [version, setVersion] = useState(0)
   const [toasts, setToasts] = useState<{ id: number; msg: string; kind: 'ok' | 'erro' }[]>([])
 
   const reloadSession = useCallback(async () => {
     setLoading(true)
+    setConnError(false)
     try {
-      const s = await db.getSession()
-      if (import.meta.env.VITE_DEMO && s?.organizationId) await (await import('./demoSeed')).seedDemo(s.organizationId)
-      setSession(s)
-      setSettings(s?.organizationId ? await db.getSettings() : null)
+      // Se o servidor não responder (sem internet ou banco pausado), mostra o aviso em vez de carregar para sempre.
+      await withTimeout(
+        (async () => {
+          const s = await db.getSession()
+          if (import.meta.env.VITE_DEMO && s?.organizationId) await (await import('./demoSeed')).seedDemo(s.organizationId)
+          setSession(s)
+          setSettings(s?.organizationId ? await db.getSettings() : null)
+        })(),
+        15000,
+      )
     } catch {
-      setSession(null)
+      setConnError(true)
     } finally {
       setLoading(false)
     }
@@ -55,7 +72,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <Ctx.Provider value={{ session, settings, loading, version, refresh: () => setVersion((v) => v + 1), reloadSession, saveSettings, toast }}>
+    <Ctx.Provider value={{ session, settings, loading, connError, version, refresh: () => setVersion((v) => v + 1), reloadSession, saveSettings, toast }}>
       {children}
       <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[100] flex flex-col items-center gap-2 px-4 lg:bottom-6 print:hidden" aria-live="polite">
         {toasts.map((t) => (

@@ -1,6 +1,6 @@
 import { askConfirm } from '../lib/confirm'
 import { useState } from 'react'
-import { BookOpen, Car, Plus } from 'lucide-react'
+import { BookOpen, Car, Plus, WifiOff } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { KIND_LABEL } from '../components/ItemsEditor'
 import { Button, Empty, ErrorBox, Field, Input, Loading, MoneyInput, PageHeader, Select, Sheet } from '../components/ui'
@@ -129,6 +129,22 @@ export function CreateOrganization() {
           setErr((e as Error).message)
         }
       }}>Continuar</Button>
+    </div>
+  )
+}
+
+/** Aparece quando o servidor não responde ao abrir o sistema (sem internet ou banco fora do ar). */
+export function ConnectionError() {
+  const { reloadSession } = useApp()
+  const [busy, setBusy] = useState(false)
+  return (
+    <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 p-6 text-center">
+      <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-50 text-amber-700"><WifiOff size={32} /></span>
+      <h1 className="text-2xl font-extrabold tracking-tight">Não foi possível conectar</h1>
+      <p className="text-slate-500">Confira se o celular está com internet e tente de novo. Se continuar, avise o suporte: o servidor pode estar fora do ar.</p>
+      <Button disabled={busy} onClick={async () => { setBusy(true); await reloadSession(); setBusy(false) }}>
+        {busy ? 'Conectando…' : 'Tentar de novo'}
+      </Button>
     </div>
   )
 }

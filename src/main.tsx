@@ -11,7 +11,7 @@ import Dashboard from './pages/Dashboard'
 import Indicators from './pages/Indicators'
 import DocEditor from './pages/DocEditor'
 import { QuoteList, WorkOrderList } from './pages/Lists'
-import { Catalog, CreateOrganization, Login } from './pages/Misc'
+import { Catalog, ConnectionError, CreateOrganization, Login } from './pages/Misc'
 import PrintDoc from './pages/PrintDoc'
 import PublicPortal from './pages/PublicPortal'
 import QuoteView from './pages/QuoteView'
@@ -19,8 +19,9 @@ import Settings from './pages/Settings'
 import WorkOrderView from './pages/WorkOrderView'
 
 function Private() {
-  const { session, loading } = useApp()
+  const { session, loading, connError } = useApp()
   if (loading) return <Loading />
+  if (connError) return <ConnectionError />
   if (!session) return <Login />
   if (!session.organizationId) return <CreateOrganization />
   return (
