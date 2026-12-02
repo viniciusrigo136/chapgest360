@@ -37,6 +37,8 @@ export function createCloudBackend(url: string, anonKey: string): Backend {
       const user = data.session?.user
       if (!user) return null
       const m = await sb.from('memberships').select('organization_id').eq('user_id', user.id).limit(1)
+      // Falha de conexão não pode virar "conta sem oficina" (o app pediria para criar outra).
+      if (m.error) throw new Error(translate(m.error.message))
       orgId = (m.data?.[0]?.organization_id as string | undefined) ?? null
       return { userId: user.id, email: user.email ?? '', organizationId: orgId }
     },
